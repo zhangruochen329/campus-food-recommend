@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ restaurant.name }} - 校园周边美食推荐系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body class="has-navbar">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-shop"></i> 校园美食推荐</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">首页</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/restaurants">餐厅列表</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/map">地图探索</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/ranking">排行榜</a></li>
+                </ul>
+                <div class="d-flex" id="userNav"></div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 餐厅详情 -->
+    <div class="container my-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">首页</a></li>
+                <li class="breadcrumb-item"><a href="/restaurants">餐厅列表</a></li>
+                <li class="breadcrumb-item active">{{ restaurant.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="row" id="detailContent">
+            <div class="col-lg-8">
+                <!-- 基本信息 -->
+                <div class="card shadow-sm mb-4">
+                    <div class="row g-0">
+                        <div class="col-md-5">
+                            <img src="{{ restaurant.image or '/static/images/default.jpg' }}"
+                                 class="img-fluid rounded-start w-100 detail-img"
+                                 alt="{{ restaurant.name }}"
+                                 onerror="this.src='/static/images/default.jpg'">
+                        </div>
+                        <div class="col-md-7">
+                            <div class="card-body">
+                                <h3 class="fw-bold">{{ restaurant.name }}
+                                    <span class="badge bg-success ms-2">{{ restaurant.type }}</span>
+                                </h3>
+                                <div class="my-2">
+                                    <span class="text-warning fs-5">
+                                        {% for i in range(5) %}
+                                        <i class="bi bi-star{{ '-fill' if i < restaurant.score|int else '' }}"></i>
+                                        {% endfor %}
+                                    </span>
+                                    <span class="ms-2 fs-5 fw-bold text-warning">{{ restaurant.score }}</span>
+                                    <small class="text-muted ms-1">({{ restaurant.comment_count or 0 }} 条评论)</small>
+                                </div>
+                                <p class="card-text">
+                                    <i class="bi bi-cash text-success"></i> 人均 ¥{{ restaurant.price }}<br>
+                                    <i class="bi bi-geo-alt text-danger"></i> {{ restaurant.address }}<br>
+                                    {% if restaurant.phone %}
+                                    <i class="bi bi-telephone text-primary"></i> {{ restaurant.phone }}<br>
+                                    {% endif %}
+                                    {% if restaurant.business_hours %}
+                                    <i class="bi bi-clock text-info"></i> {{ restaurant.business_hours }}<br>
+                                    {% endif %}
+                                    <i class="bi bi-eye"></i> {{ restaurant.view_count }} 次浏览 |
+                                    <i class="bi bi-heart"></i> <span id="favCount">{{ restaurant.favorite_count or 0 }}</span> 收藏
+                                </p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-danger btn-sm" id="btnFavorite" onclick="toggleFavorite()">
+                                        <i class="bi bi-heart"></i> <span id="favText">收藏</span>
+                                    </button>
+                                    <a href="/map?lat={{ restaurant.latitude }}&lng={{ restaurant.longitude }}&name={{ restaurant.name }}"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-map"></i> 查看地图
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 餐厅描述 -->
+                {% if restaurant.description %}
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="fw-bold">餐厅介绍</h5>
+                        <p>{{ restaurant.description }}</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 评论区 -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">用户评论 ({{ restaurant.comment_count or 0 }})</h5>
+                        <!-- 发表评论 -->
+                        <div class="mb-4 p-3 bg-light rounded" id="commentFormWrapper">
+                            <h6>发表评论</h6>
+                            <div class="mb-2">
+                                <label class="form-label small">评分</label>
+                                <div id="starRating">
+                                    {% for i in range(5) %}
+                                    <i class="bi bi-star fs-5 text-warning star-btn" data-score="{{ i + 1 }}"
+                                       onclick="setScore({{ i + 1 }})" style="cursor:pointer;"></i>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <textarea id="commentContent" class="form-control mb-2" rows="3" placeholder="写下你的美食体验..."></textarea>
+                            <button class="btn btn-primary btn-sm" onclick="submitComment()">发表评论</button>
+                        </div>
+                        <div id="notLoginTip" class="text-center py-3 d-none">
+                            <p class="text-muted">请先<a href="/login">登录</a>后再发表评论</p>
+                        </div>
+                        <!-- 评论列表 -->
+                        <div id="commentList">
+                            <p class="text-center text-muted">加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 侧边栏 -->
+            <div class="col-lg-4">
+                <!-- 小地图 -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="fw-bold">餐厅位置</h5>
+                        <div id="miniMap" style="height:250px;border-radius:8px;"></div>
+                        <a href="/map?lat={{ restaurant.latitude }}&lng={{ restaurant.longitude }}&name={{ restaurant.name }}"
+                           class="btn btn-outline-primary btn-sm w-100 mt-2">
+                            <i class="bi bi-map"></i> 查看大地图
+                        </a>
+                    </div>
+                </div>
+                <!-- 推荐餐厅 -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="fw-bold">同类推荐</h5>
+                        <div id="similarRestaurants">
+                            <p class="text-muted small">加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white text-center py-3 mt-4">
+        <p class="mb-0">校园周边美食推荐系统 &copy; 2024</p>
+    </footer>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        var restaurantId = {{ restaurant.id }};
+        var restaurantLat = {{ restaurant.latitude }};
+        var restaurantLng = {{ restaurant.longitude }};
+        var userScore = 0;
+        var isFavorited = false;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initUserStatus();
+            loadComments();
+            loadSimilarRestaurants();
+            checkFavoriteStatus();
+            initMiniMap();
+            updateCommentForm();
+        });
+
+        // 初始化小地图
+        function initMiniMap() {
+            var amapKey = '{{ amap_key }}';
+            if (!amapKey || amapKey === 'your_amap_key_here') {
+                document.getElementById('miniMap').innerHTML =
+                    '<div class="text-center text-muted pt-5">请先配置高德地图 API Key</div>';
+                return;
+            }
+            // 动态加载高德地图脚本
+            var script = document.createElement('script');
+            script.src = 'https://webapi.amap.com/maps?v=2.0&key=' + amapKey;
+            script.onload = function() {
+                var map = new AMap.Map('miniMap', {
+                    zoom: 16,
+                    center: [restaurantLng, restaurantLat]
+                });
+                var marker = new AMap.Marker({
+                    position: [restaurantLng, restaurantLat],
+                    title: '{{ restaurant.name }}'
+                });
+                map.add(marker);
+            };
+            document.head.appendChild(script);
+        }
+
+        // 检查收藏状态
+        function checkFavoriteStatus() {
+            fetch('/api/restaurant/' + restaurantId)
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code === 200) {
+                        isFavorited = res.data.is_favorited;
+                        updateFavButton();
+                    }
+                });
+        }
+
+        function toggleFavorite() {
+            if (!getCurrentUser()) {
+                alert('请先登录后再收藏');
+                return;
+            }
+            var url = isFavorited ? '/api/favorite/remove' : '/api/favorite/add';
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ restaurant_id: restaurantId })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.code === 200) {
+                    isFavorited = !isFavorited;
+                    updateFavButton();
+                    // 更新收藏计数
+                    var countEl = document.getElementById('favCount');
+                    var count = parseInt(countEl.textContent) || 0;
+                    countEl.textContent = isFavorited ? count + 1 : count - 1;
+                } else {
+                    alert(res.message);
+                }
+            });
+        }
+
+        function updateFavButton() {
+            var btn = document.getElementById('btnFavorite');
+            var text = document.getElementById('favText');
+            if (isFavorited) {
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-outline-danger');
+                text.textContent = '已收藏';
+            } else {
+                btn.classList.remove('btn-outline-danger');
+                btn.classList.add('btn-danger');
+                text.textContent = '收藏';
+            }
+        }
+
+        function updateCommentForm() {
+            var user = getCurrentUser();
+            document.getElementById('commentFormWrapper').classList.toggle('d-none', !user);
+            document.getElementById('notLoginTip').classList.toggle('d-none', !!user);
+        }
+
+        function setScore(score) {
+            userScore = score;
+            var stars = document.querySelectorAll('#starRating .star-btn');
+            stars.forEach(function(s, i) {
+                s.className = i < score ? 'bi bi-star-fill fs-5 text-warning star-btn' :
+                    'bi bi-star fs-5 text-warning star-btn';
+            });
+        }
+
+        function submitComment() {
+            if (!getCurrentUser()) { alert('请先登录'); return; }
+            var content = document.getElementById('commentContent').value.trim();
+            if (userScore === 0) { alert('请选择评分'); return; }
+            if (!content) { alert('请输入评论内容'); return; }
+
+            fetch('/api/comment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ restaurant_id: restaurantId, content: content, score: userScore })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.code === 200) {
+                    document.getElementById('commentContent').value = '';
+                    userScore = 0;
+                    setScore(0);
+                    loadComments();
+                } else {
+                    alert(res.message);
+                }
+            });
+        }
+
+        function loadComments() {
+            fetch('/api/restaurant/' + restaurantId + '/comments')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code !== 200) return;
+                    var html = '';
+                    if (res.data.length === 0) {
+                        html = '<p class="text-center text-muted">暂无评论，快来发表第一条评论吧！</p>';
+                    } else {
+                        res.data.forEach(function(c) {
+                            html += '<div class="border-bottom pb-2 mb-2">' +
+                                '<div class="d-flex justify-content-between">' +
+                                '<strong>' + escapeHtml(c.username) + '</strong>' +
+                                '<small class="text-muted">' + c.created_at + '</small>' +
+                                '</div>' +
+                                '<div class="text-warning small">' + renderStars(c.score) + '</div>' +
+                                '<p class="mb-1">' + escapeHtml(c.content) + '</p>' +
+                                '</div>';
+                        });
+                    }
+                    document.getElementById('commentList').innerHTML = html;
+                });
+        }
+
+        function loadSimilarRestaurants() {
+            fetch('/api/restaurants?type={{ restaurant.type }}&sort_by=score&per_page=4')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code !== 200) return;
+                    var html = '';
+                    res.data.list.forEach(function(r) {
+                        if (r.id === restaurantId) return;
+                        html += '<a href="/restaurant/' + r.id + '" class="text-decoration-none">' +
+                            '<div class="d-flex mb-2 p-2 border rounded">' +
+                            '<div class="ms-2">' +
+                            '<strong class="text-dark">' + escapeHtml(r.name) + '</strong>' +
+                            '<br><small class="text-muted">' + r.type + ' | ¥' + r.price +
+                            ' | ★' + r.score + '</small>' +
+                            '</div></div></a>';
+                    });
+                    document.getElementById('similarRestaurants').innerHTML = html ||
+                        '<p class="text-muted">暂无同类推荐</p>';
+                });
+        }
+
+        function renderStars(score) {
+            var s = '';
+            for (var i = 0; i < 5; i++) {
+                s += i < Math.floor(score) ? '★' : '☆';
+            }
+            return s;
+        }
+    </script>
+</body>
+</html>

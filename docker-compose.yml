@@ -1,0 +1,61 @@
+# ============================================
+# 校园周边美食推荐系统 - Docker Compose 部署
+# ============================================
+
+version: '3.8'
+
+services:
+  # MySQL 数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: food_recommend_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-123456}
+      MYSQL_DATABASE: food_recommend
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Flask Web 应用服务
+  web:
+    build: .
+    container_name: food_recommend_web
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      # Flask 配置
+      SECRET_KEY: ${SECRET_KEY:-food-recommend-secret-key-2024}
+      # 数据库配置
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-123456}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DB: food_recommend
+      # 高德地图 API Key（请替换为你的 Key）
+      AMAP_API_KEY: ${AMAP_API_KEY:-your_amap_key_here}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # 可选：Adminer 数据库管理工具（开发环境使用）
+  adminer:
+    image: adminer:latest
+    container_name: food_recommend_adminer
+    restart: always
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:

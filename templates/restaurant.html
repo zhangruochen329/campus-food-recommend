@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>餐厅列表 - 校园周边美食推荐系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body class="has-navbar">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-shop"></i> 校园美食推荐</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">首页</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/restaurants">餐厅列表</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/map">地图探索</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/ranking">排行榜</a></li>
+                </ul>
+                <div class="d-flex" id="userNav"></div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 搜索与筛选栏 -->
+    <div class="bg-white border-bottom py-3 sticky-top search-bar">
+        <div class="container">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small">关键词搜索</label>
+                    <input type="text" id="searchKeyword" class="form-control" placeholder="输入餐厅名称或地址...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">美食分类</label>
+                    <select id="searchType" class="form-select">
+                        <option value="">全部分类</option>
+                        {% for t in food_types %}
+                        <option value="{{ t }}">{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">排序方式</label>
+                    <select id="searchSort" class="form-select">
+                        <option value="score">评分最高</option>
+                        <option value="price">价格最低</option>
+                        <option value="heat">热度最高</option>
+                        <option value="distance">距离最近</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-primary w-100" onclick="searchRestaurants()">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary w-100" onclick="getUserLocation()">
+                        <i class="bi bi-geo-alt"></i> 定位
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 搜索结果 -->
+    <div class="container my-4">
+        <div id="resultInfo" class="mb-3 text-muted small"></div>
+        <div class="row" id="restaurantList">
+            <div class="col-12 text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                </div>
+            </div>
+        </div>
+        <!-- 分页 -->
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center" id="pagination"></ul>
+        </nav>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <p class="mb-0">校园周边美食推荐系统 &copy; 2024</p>
+    </footer>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        var currentPage = 1;
+        var userLat = null, userLng = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initUserStatus();
+            // 读取 URL 参数
+            var params = new URLSearchParams(location.search);
+            if (params.get('keyword')) document.getElementById('searchKeyword').value = params.get('keyword');
+            if (params.get('type')) document.getElementById('searchType').value = params.get('type');
+            if (params.get('sort_by')) document.getElementById('searchSort').value = params.get('sort_by');
+            searchRestaurants();
+        });
+
+        // 回车搜索
+        document.getElementById('searchKeyword').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') searchRestaurants();
+        });
+
+        function searchRestaurants(page) {
+            currentPage = page || 1;
+            var params = new URLSearchParams();
+            params.set('keyword', document.getElementById('searchKeyword').value.trim());
+            params.set('type', document.getElementById('searchType').value);
+            params.set('sort_by', document.getElementById('searchSort').value);
+            params.set('page', currentPage);
+            params.set('per_page', 12);
+            if (userLat) params.set('lat', userLat);
+            if (userLng) params.set('lng', userLng);
+
+            fetch('/api/restaurants?' + params.toString())
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code === 200) {
+                        renderRestaurantCards('restaurantList', res.data.list);
+                        document.getElementById('resultInfo').textContent =
+                            '共找到 ' + res.data.total + ' 家餐厅';
+                        renderPagination(res.data);
+                    }
+                });
+        }
+
+        function getUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    userLat = pos.coords.latitude;
+                    userLng = pos.coords.longitude;
+                    document.getElementById('searchSort').value = 'distance';
+                    searchRestaurants();
+                }, function() {
+                    alert('获取位置失败，请检查浏览器定位权限');
+                });
+            } else {
+                alert('您的浏览器不支持地理定位');
+            }
+        }
+
+        function renderPagination(data) {
+            var html = '';
+            if (data.page > 1) {
+                html += '<li class="page-item"><a class="page-link" href="javascript:searchRestaurants(' +
+                    (data.page - 1) + ')">上一页</a></li>';
+            }
+            for (var i = 1; i <= data.pages; i++) {
+                html += '<li class="page-item ' + (i === data.page ? 'active' : '') + '">' +
+                    '<a class="page-link" href="javascript:searchRestaurants(' + i + ')">' + i + '</a></li>';
+            }
+            if (data.page < data.pages) {
+                html += '<li class="page-item"><a class="page-link" href="javascript:searchRestaurants(' +
+                    (data.page + 1) + ')">下一页</a></li>';
+            }
+            document.getElementById('pagination').innerHTML = html;
+        }
+    </script>
+</body>
+</html>

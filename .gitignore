@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Flask / local data
+instance/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# Environment / editor
+.env
+.env.*
+.idea/
+.vscode/
+
+# Generated documentation screenshots
+doc_shots/

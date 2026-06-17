@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排行榜 - 校园周边美食推荐系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body class="has-navbar">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-shop"></i> 校园美食推荐</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">首页</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/restaurants">餐厅列表</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/map">地图探索</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/ranking">排行榜</a></li>
+                </ul>
+                <div class="d-flex" id="userNav"></div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <h3 class="fw-bold mb-4"><i class="bi bi-trophy text-warning"></i> 美食排行榜</h3>
+
+        <!-- 排行榜类型切换 -->
+        <ul class="nav nav-tabs mb-4" id="rankTabs">
+            <li class="nav-item">
+                <a class="nav-link active" href="#" data-type="score" onclick="switchRank('score', this)">
+                    <i class="bi bi-star-fill text-warning"></i> 评分排行
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-type="heat" onclick="switchRank('heat', this)">
+                    <i class="bi bi-fire text-danger"></i> 热度排行
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-type="distance" onclick="switchRank('distance', this)">
+                    <i class="bi bi-geo-alt text-success"></i> 距离最近
+                </a>
+            </li>
+        </ul>
+
+        <!-- 排行榜列表 -->
+        <div class="row" id="rankList">
+            <div class="col-12 text-center py-5">
+                <div class="spinner-border text-primary"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <p class="mb-0">校园周边美食推荐系统 &copy; 2024</p>
+    </footer>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        var currentRankType = 'score';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initUserStatus();
+            loadRanking('score');
+        });
+
+        function switchRank(type, el) {
+            document.querySelectorAll('#rankTabs .nav-link').forEach(function(a) {
+                a.classList.remove('active');
+            });
+            el.classList.add('active');
+            currentRankType = type;
+            loadRanking(type);
+        }
+
+        function loadRanking(type) {
+            fetch('/api/ranking?type=' + type + '&limit=15')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code !== 200) return;
+                    var html = '';
+                    var medals = ['🥇', '🥈', '🥉'];
+                    res.data.forEach(function(r, index) {
+                        var medalHtml = index < 3 ?
+                            '<span style="font-size:1.5rem;">' + medals[index] + '</span>' :
+                            '<span class="badge bg-secondary rounded-pill">' + (index + 1) + '</span>';
+
+                        var extraInfo = '';
+                        if (type === 'heat') {
+                            extraInfo = '<small class="text-muted">热度：' + (r.heat || 0) + '</small> | ';
+                        }
+                        if (type === 'distance' && r.distance !== undefined) {
+                            extraInfo = '<small class="text-success">' + r.distance + 'km</small> | ';
+                        }
+
+                        html += '<div class="col-md-6 mb-3"><div class="card rank-card shadow-sm" ' +
+                            'onclick="location.href=\'/restaurant/' + r.id + '\'" style="cursor:pointer;">' +
+                            '<div class="card-body d-flex align-items-center">' +
+                            '<div class="me-3">' + medalHtml + '</div>' +
+                            '<div class="flex-grow-1">' +
+                            '<h6 class="mb-1 fw-bold">' + escapeHtml(r.name) +
+                            ' <span class="badge bg-primary">' + escapeHtml(r.type) + '</span></h6>' +
+                            '<small>' + extraInfo + '★' + r.score + ' | ¥' + r.price +
+                            ' | ' + r.favorite_count + ' 收藏 | ' + r.view_count + ' 浏览</small>' +
+                            '</div></div></div></div>';
+                    });
+                    document.getElementById('rankList').innerHTML = html;
+                });
+        }
+    </script>
+</body>
+</html>

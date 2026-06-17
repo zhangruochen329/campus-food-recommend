@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 校园周边美食推荐系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <style>
+        /* ---- 注册页专属样式（复用登录页风格） ---- */
+        .register-page {
+            min-height: 100vh;
+            display: flex;
+            background: #f5f7fb;
+        }
+
+        .register-brand {
+            flex: 1;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+            display: none;
+        }
+
+        .register-brand::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 70%, rgba(255,255,255,0.12) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 30%, rgba(255,255,255,0.1) 0%, transparent 50%);
+            animation: brandFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes brandFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(2%, -2%) rotate(1deg); }
+            66% { transform: translate(-1%, 1%) rotate(-1deg); }
+        }
+
+        .register-brand-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            color: #fff;
+        }
+
+        .register-brand-logo {
+            width: 100px;
+            height: 100px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .register-brand-logo i {
+            font-size: 3rem;
+            color: #fff;
+        }
+
+        .register-brand h2 {
+            font-weight: 700;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .register-brand p {
+            opacity: 0.85;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .register-brand .feature-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+
+        .register-brand .feature-list li {
+            padding: 0.5rem 0;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .register-brand .feature-list li i {
+            margin-right: 0.5rem;
+        }
+
+        /* 右侧表单 */
+        .register-form-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .register-card {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            border-radius: 20px;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
+            animation: cardSlideUp 0.6s ease;
+        }
+
+        @keyframes cardSlideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .register-card .card-header-text {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .register-card .card-header-text h3 {
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 0.25rem;
+        }
+
+        .register-card .card-header-text small {
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        /* 浮动标签输入框 */
+        .input-floating {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .input-floating .form-control {
+            height: 50px;
+            padding: 16px 42px 4px 14px;
+            border: 2px solid #e8ecf1;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            background: #fafbfc;
+        }
+
+        .input-floating .form-control:focus {
+            border-color: #4facfe;
+            box-shadow: 0 0 0 4px rgba(79, 172, 254, 0.1);
+            background: #fff;
+        }
+
+        .input-floating .form-control.error {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.08);
+        }
+
+        .input-floating label {
+            position: absolute;
+            top: 50%;
+            left: 14px;
+            transform: translateY(-50%);
+            color: #aaa;
+            font-size: 0.85rem;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            background: transparent;
+            padding: 0 2px;
+        }
+
+        .input-floating .form-control:focus ~ label,
+        .input-floating .form-control:not(:placeholder-shown) ~ label {
+            top: 8px;
+            transform: translateY(0);
+            font-size: 0.7rem;
+            color: #4facfe;
+            font-weight: 600;
+            background: #fff;
+        }
+
+        .input-floating .form-control::placeholder {
+            color: transparent;
+        }
+
+        /* 密码显隐按钮 */
+        .toggle-password {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ccc;
+            cursor: pointer;
+            font-size: 1.1rem;
+            z-index: 2;
+            transition: color 0.3s;
+            background: none;
+            border: none;
+            padding: 4px;
+        }
+
+        .toggle-password:hover { color: #4facfe; }
+
+        /* 注册按钮 */
+        .btn-register {
+            width: 100%;
+            height: 50px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            color: #fff;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.35);
+        }
+
+        .btn-register:active { transform: translateY(0); }
+
+        .btn-register.loading {
+            pointer-events: none;
+            color: transparent;
+        }
+
+        .btn-register .btn-spinner {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 22px;
+            height: 22px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        .btn-register.loading .btn-spinner { display: block; }
+
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+        /* 密码强度指示 */
+        .pw-strength {
+            height: 4px;
+            border-radius: 2px;
+            margin-top: -0.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s;
+            background: #e8ecf1;
+        }
+
+        .pw-strength-bar {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s, background 0.3s;
+        }
+
+        .pw-feedback {
+            font-size: 0.75rem;
+            margin-top: -0.5rem;
+            margin-bottom: 0.5rem;
+            transition: color 0.3s;
+        }
+
+        /* 分割线 */
+        .divider-or {
+            display: flex;
+            align-items: center;
+            margin: 1.25rem 0;
+            color: #bbb;
+            font-size: 0.8rem;
+        }
+
+        .divider-or::before,
+        .divider-or::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e8ecf1;
+        }
+
+        .divider-or span { padding: 0 1rem; }
+
+        /* 返回 */
+        .back-home {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        .back-home a {
+            color: #999;
+            font-size: 0.85rem;
+            transition: color 0.3s;
+        }
+
+        .back-home a:hover { color: #4facfe; }
+
+        @media (min-width: 992px) {
+            .register-brand { display: flex; }
+        }
+
+        @media (max-width: 991px) {
+            .register-form-panel { padding: 1rem; }
+            .register-card { padding: 2rem 1.5rem; border-radius: 16px; }
+        }
+
+        @media (max-width: 480px) {
+            .register-card {
+                box-shadow: none;
+                background: transparent;
+                padding: 1.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="register-page">
+
+    <!-- 左侧品牌面板（大屏可见） -->
+    <div class="register-brand">
+        <div class="register-brand-content">
+            <div class="register-brand-logo">
+                <i class="bi bi-person-plus"></i>
+            </div>
+            <h2>加入美食社区</h2>
+            <p>注册账号，开启你的美食探索之旅</p>
+            <ul class="feature-list">
+                <li><i class="bi bi-check-circle-fill"></i> 收藏你喜欢的餐厅</li>
+                <li><i class="bi bi-check-circle-fill"></i> 发表评论与评分</li>
+                <li><i class="bi bi-check-circle-fill"></i> 获取个性化推荐</li>
+                <li><i class="bi bi-check-circle-fill"></i> 在地图上探索美食</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 右侧注册面板 -->
+    <div class="register-form-panel">
+        <div class="register-card">
+            <div class="card-header-text">
+                <div class="d-lg-none mb-3">
+                    <span style="font-size:2.5rem;">🍽️</span>
+                </div>
+                <h3>创建账号</h3>
+                <small>填写信息完成注册</small>
+            </div>
+
+            <div id="registerAlert" class="alert alert-danger d-none" role="alert" style="border-radius:10px;font-size:0.85rem;">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                <span id="registerAlertText"></span>
+            </div>
+
+            <form id="registerForm" autocomplete="off" novalidate>
+                <!-- 用户名 -->
+                <div class="input-floating">
+                    <input type="text" id="username" class="form-control" placeholder="用户名" maxlength="50" required>
+                    <label for="username"><i class="bi bi-person"></i> 用户名</label>
+                </div>
+
+                <!-- 密码 -->
+                <div class="input-floating">
+                    <input type="password" id="password" class="form-control" placeholder="密码" autocomplete="new-password" required>
+                    <label for="password"><i class="bi bi-lock"></i> 密码</label>
+                    <button type="button" class="toggle-password" tabindex="-1"
+                            onmousedown="document.getElementById('password').type = (document.getElementById('password').type === 'password' ? 'text' : 'password')">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+
+                <!-- 密码强度指示 -->
+                <div class="pw-strength"><div class="pw-strength-bar" id="pwStrengthBar" style="width:0;"></div></div>
+                <div class="pw-feedback" id="pwFeedback"></div>
+
+                <!-- 确认密码 -->
+                <div class="input-floating">
+                    <input type="password" id="confirmPassword" class="form-control" placeholder="确认密码" autocomplete="new-password" required>
+                    <label for="confirmPassword"><i class="bi bi-lock-fill"></i> 确认密码</label>
+                </div>
+
+                <!-- 手机号 -->
+                <div class="input-floating">
+                    <input type="text" id="phone" class="form-control" placeholder="手机号" maxlength="11">
+                    <label for="phone"><i class="bi bi-phone"></i> 手机号（选填）</label>
+                </div>
+
+                <!-- 注册按钮 -->
+                <button type="submit" class="btn btn-register" id="btnSubmit">
+                    <i class="bi bi-person-plus me-1"></i> 注 册
+                    <span class="btn-spinner"></span>
+                </button>
+            </form>
+
+            <div class="divider-or"><span>已有账号？</span></div>
+
+            <a href="/login" class="btn btn-outline-secondary w-100" style="border-radius:12px;height:46px;">
+                <i class="bi bi-box-arrow-in-right"></i> 去登录
+            </a>
+
+            <div class="back-home">
+                <a href="/"><i class="bi bi-arrow-left"></i> 返回首页</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        (function() {
+            var alertEl = document.getElementById('registerAlert');
+            var alertText = document.getElementById('registerAlertText');
+            var form = document.getElementById('registerForm');
+            var btnSubmit = document.getElementById('btnSubmit');
+            var isLoading = false;
+
+            function showError(msg) {
+                alertText.textContent = msg;
+                alertEl.classList.remove('d-none');
+                alertEl.style.animation = 'none';
+                alertEl.offsetHeight;
+                alertEl.style.animation = 'cardSlideUp 0.3s ease';
+            }
+
+            function hideError() {
+                alertEl.classList.add('d-none');
+            }
+
+            // 密码强度检测
+            var pwInput = document.getElementById('password');
+            var strengthBar = document.getElementById('pwStrengthBar');
+            var pwFeedback = document.getElementById('pwFeedback');
+
+            function checkStrength(pw) {
+                var score = 0;
+                if (pw.length >= 6) score++;
+                if (pw.length >= 10) score++;
+                if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+                if (/\d/.test(pw)) score++;
+                if (/[^a-zA-Z0-9]/.test(pw)) score++;
+
+                var levels = [
+                    { width: '20%',  color: '#dc3545', text: '弱', cls: 'text-danger' },
+                    { width: '40%',  color: '#fd7e14', text: '一般', cls: 'text-warning' },
+                    { width: '60%',  color: '#ffc107', text: '中等', cls: 'text-warning' },
+                    { width: '80%',  color: '#20c997', text: '强', cls: 'text-success' },
+                    { width: '100%', color: '#198754', text: '非常强', cls: 'text-success' },
+                ];
+                var level = levels[Math.min(score, 4)];
+                strengthBar.style.width = level.width;
+                strengthBar.style.background = level.color;
+                if (pw.length > 0) {
+                    pwFeedback.innerHTML = '<span class="' + level.cls + '">密码强度：' + level.text + '</span>';
+                } else {
+                    pwFeedback.innerHTML = '';
+                    strengthBar.style.width = '0';
+                }
+            }
+
+            pwInput.addEventListener('input', function() {
+                checkStrength(this.value);
+                this.classList.remove('error');
+                hideError();
+            });
+
+            // 输入清除错误
+            document.querySelectorAll('#registerForm .form-control').forEach(function(el) {
+                el.addEventListener('input', function() { this.classList.remove('error'); hideError(); });
+            });
+
+            // 表单提交
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (isLoading) return;
+                hideError();
+
+                var username = document.getElementById('username').value.trim();
+                var password = pwInput.value.trim();
+                var confirmPw = document.getElementById('confirmPassword').value.trim();
+                var phone = document.getElementById('phone').value.trim();
+
+                var focusEl = null;
+                if (!username) {
+                    showError('请输入用户名');
+                    focusEl = document.getElementById('username');
+                } else if (username.length < 2) {
+                    showError('用户名至少2个字符');
+                    focusEl = document.getElementById('username');
+                } else if (!password) {
+                    showError('请输入密码');
+                    focusEl = pwInput;
+                } else if (password.length < 6) {
+                    showError('密码长度至少为6位');
+                    focusEl = pwInput;
+                } else if (password !== confirmPw) {
+                    showError('两次输入的密码不一致');
+                    focusEl = document.getElementById('confirmPassword');
+                }
+
+                if (focusEl) {
+                    focusEl.classList.add('error');
+                    focusEl.focus();
+                    return;
+                }
+
+                isLoading = true;
+                btnSubmit.classList.add('loading');
+
+                fetch('/api/user/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username, password: password, phone: phone })
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200) {
+                        alert('注册成功，即将跳转到登录页');
+                        location.href = '/login';
+                    } else {
+                        showError(res.message);
+                        btnSubmit.classList.remove('loading');
+                        isLoading = false;
+                    }
+                })
+                .catch(function() {
+                    showError('网络请求失败，请稍后重试');
+                    btnSubmit.classList.remove('loading');
+                    isLoading = false;
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

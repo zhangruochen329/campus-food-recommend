@@ -1,0 +1,154 @@
+[
+  {
+    "name": "红油手撕鸡，鸡爪，口水鸡",
+    "image": "/static/images/stores/01-红油手撕鸡-鸡爪-口水鸡.svg"
+  },
+  {
+    "name": "库迪咖啡",
+    "image": "/static/images/stores/02-库迪咖啡.svg"
+  },
+  {
+    "name": "蟹八方",
+    "image": "/static/images/stores/03-蟹八方.svg"
+  },
+  {
+    "name": "米悦朝鲜族拌饭",
+    "image": "/static/images/stores/04-米悦朝鲜族拌饭.svg"
+  },
+  {
+    "name": "许侑道土豆粉",
+    "image": "/static/images/stores/05-许侑道土豆粉.svg"
+  },
+  {
+    "name": "米稻功夫",
+    "image": "/static/images/stores/06-米稻功夫.svg"
+  },
+  {
+    "name": "泽森记鲜米线",
+    "image": "/static/images/stores/07-泽森记鲜米线.svg"
+  },
+  {
+    "name": "和记蟹黄烤鸡包饭",
+    "image": "/static/images/stores/09-和记蟹黄烤鸡包饭.svg"
+  },
+  {
+    "name": "蜀大侠",
+    "image": "/static/images/stores/10-蜀大侠.svg"
+  },
+  {
+    "name": "Arthur牛肉汉堡",
+    "image": "/static/images/stores/11-arthur牛肉汉堡.svg"
+  },
+  {
+    "name": "常尝乐寿司",
+    "image": "/static/images/stores/13-常尝乐寿司.svg"
+  },
+  {
+    "name": "及食仔盖饭",
+    "image": "/static/images/stores/14-及食仔盖饭.svg"
+  },
+  {
+    "name": "阿水大杯茶",
+    "image": "/static/images/stores/15-阿水大杯茶.svg"
+  },
+  {
+    "name": "东慧双喜干拌冒菜",
+    "image": "/static/images/stores/16-东慧双喜干拌冒菜.svg"
+  },
+  {
+    "name": "好粥道",
+    "image": "/static/images/stores/17-好粥道.svg"
+  },
+  {
+    "name": "甜啦啦",
+    "image": "/static/images/stores/18-甜啦啦.svg"
+  },
+  {
+    "name": "五爷拌面",
+    "image": "/static/images/stores/19-五爷拌面.svg"
+  },
+  {
+    "name": "熊家无二",
+    "image": "/static/images/stores/20-熊家无二.svg"
+  },
+  {
+    "name": "徐大川剁椒猪脚饭",
+    "image": "/static/images/stores/21-徐大川剁椒猪脚饭.svg"
+  },
+  {
+    "name": "钟掌柜麻辣烫",
+    "image": "/static/images/stores/22-钟掌柜麻辣烫.svg"
+  },
+  {
+    "name": "合家欢东北菜馆",
+    "image": "/static/images/stores/23-合家欢东北菜馆.svg"
+  },
+  {
+    "name": "玉食饺子馆",
+    "image": "/static/images/stores/24-玉食饺子馆.svg"
+  },
+  {
+    "name": "兰州拉面",
+    "image": "/static/images/stores/25-兰州拉面.svg"
+  },
+  {
+    "name": "丑娘舅螺蛳粉猪肘面",
+    "image": "/static/images/stores/26-丑娘舅螺蛳粉猪肘面.svg"
+  },
+  {
+    "name": "陶三壮黑鸭煲",
+    "image": "/static/images/stores/27-陶三壮黑鸭煲.svg"
+  },
+  {
+    "name": "金铲子炸货铺",
+    "image": "/static/images/stores/28-金铲子炸货铺.svg"
+  },
+  {
+    "name": "全香客椒麻鸡汤饭",
+    "image": "/static/images/stores/29-全香客椒麻鸡汤饭.svg"
+  },
+  {
+    "name": "大酱出川冒菜麻辣拌",
+    "image": "/static/images/stores/30-大酱出川冒菜麻辣拌.svg"
+  },
+  {
+    "name": "晴美小吃",
+    "image": "/static/images/stores/31-晴美小吃.svg"
+  },
+  {
+    "name": "n家寿司",
+    "image": "/static/images/stores/32-n家寿司.svg"
+  },
+  {
+    "name": "番禧炸货米线",
+    "image": "/static/images/stores/33-番禧炸货米线.svg"
+  },
+  {
+    "name": "如意小吃",
+    "image": "/static/images/stores/34-如意小吃.svg"
+  },
+  {
+    "name": "鸡柳大人",
+    "image": "/static/images/stores/35-鸡柳大人.svg"
+  },
+  {
+    "name": "老北京爆肚",
+    "image": "/static/images/stores/36-老北京爆肚.svg"
+  },
+  {
+    "name": "富贵荷叶烤鸭干拌烤鸭",
+    "image": "/static/images/stores/37-富贵荷叶烤鸭干拌烤鸭.svg"
+  },
+  {
+    "name": "花小小新疆炒米粉",
+    "image": "/static/images/stores/38-花小小新疆炒米粉.svg"
+  },
+  {
+    "name": "瑞幸咖啡",
+    "image": "/static/images/stores/39-瑞幸咖啡.svg"
+  },
+  {
+    "name": "幸运咖",
+    "image": "/static/images/stores/40-幸运咖.svg"
+  }
+]

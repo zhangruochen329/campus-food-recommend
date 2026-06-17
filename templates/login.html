@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 校园周边美食推荐系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <style>
+        /* ---- 登录页专属样式 ---- */
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            background: #f5f7fb;
+        }
+
+        /* 左侧品牌面板 */
+        .login-brand {
+            flex: 1;
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 30%, #ff512f 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+            display: none; /* 小屏隐藏 */
+        }
+
+        .login-brand::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 70%, rgba(255,255,255,0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 30%, rgba(255,255,255,0.08) 0%, transparent 50%);
+            animation: brandFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes brandFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(2%, -2%) rotate(1deg); }
+            66% { transform: translate(-1%, 1%) rotate(-1deg); }
+        }
+
+        .login-brand-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            color: #fff;
+        }
+
+        .login-brand-logo {
+            width: 100px;
+            height: 100px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .login-brand-logo i {
+            font-size: 3rem;
+            color: #fff;
+        }
+
+        .login-brand h2 {
+            font-weight: 700;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-brand p {
+            opacity: 0.85;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* 左下角装饰食物图标浮动 */
+        .floating-icons {
+            position: absolute;
+            bottom: 40px;
+            left: 40px;
+            z-index: 1;
+            display: flex;
+            gap: 16px;
+            opacity: 0.6;
+        }
+
+        .floating-icons span {
+            font-size: 2rem;
+            animation: iconBounce 3s ease-in-out infinite;
+        }
+        .floating-icons span:nth-child(2) { animation-delay: 0.3s; }
+        .floating-icons span:nth-child(3) { animation-delay: 0.6s; }
+        .floating-icons span:nth-child(4) { animation-delay: 0.9s; }
+
+        @keyframes iconBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* 右侧表单面板 */
+        .login-form-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            border-radius: 20px;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
+            animation: cardSlideUp 0.6s ease;
+        }
+
+        @keyframes cardSlideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-card .card-header-text {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-card .card-header-text h3 {
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 0.25rem;
+        }
+
+        .login-card .card-header-text small {
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        /* 浮动标签输入框 */
+        .input-floating {
+            position: relative;
+            margin-bottom: 1.25rem;
+        }
+
+        .input-floating .form-control {
+            height: 52px;
+            padding: 18px 42px 6px 14px;
+            border: 2px solid #e8ecf1;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            background: #fafbfc;
+        }
+
+        .input-floating .form-control:focus {
+            border-color: #ff6b35;
+            box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.1);
+            background: #fff;
+        }
+
+        .input-floating .form-control.error {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.08);
+        }
+
+        .input-floating label {
+            position: absolute;
+            top: 50%;
+            left: 14px;
+            transform: translateY(-50%);
+            color: #aaa;
+            font-size: 0.9rem;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            background: transparent;
+            padding: 0 2px;
+        }
+
+        .input-floating .form-control:focus ~ label,
+        .input-floating .form-control:not(:placeholder-shown) ~ label {
+            top: 10px;
+            transform: translateY(0);
+            font-size: 0.72rem;
+            color: #ff6b35;
+            font-weight: 600;
+            background: #fff;
+        }
+
+        .input-floating .form-control::placeholder {
+            color: transparent;
+        }
+
+        /* 输入框内图标 */
+        .input-floating .input-icon {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ccc;
+            font-size: 1.1rem;
+            pointer-events: none;
+            transition: color 0.3s;
+        }
+
+        .input-floating .form-control:focus ~ .input-icon {
+            color: #ff6b35;
+        }
+
+        /* 密码显隐切换 */
+        .toggle-password {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ccc;
+            cursor: pointer;
+            font-size: 1.1rem;
+            z-index: 2;
+            transition: color 0.3s;
+            background: none;
+            border: none;
+            padding: 4px;
+        }
+
+        .toggle-password:hover {
+            color: #ff6b35;
+        }
+
+        /* 登录按钮 */
+        .btn-login {
+            width: 100%;
+            height: 50px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #ff6b35 0%, #ff512f 100%);
+            border: none;
+            color: #fff;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 107, 53, 0.35);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .btn-login.loading {
+            pointer-events: none;
+            color: transparent;
+        }
+
+        .btn-login .btn-spinner {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 22px;
+            height: 22px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        .btn-login.loading .btn-spinner { display: block; }
+
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+        /* 记住我 + 忘记密码 */
+        .login-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+        }
+
+        .login-options .form-check-input:checked {
+            background-color: #ff6b35;
+            border-color: #ff6b35;
+        }
+
+        /* 分割线 "或" */
+        .divider-or {
+            display: flex;
+            align-items: center;
+            margin: 1.5rem 0;
+            color: #bbb;
+            font-size: 0.8rem;
+        }
+
+        .divider-or::before,
+        .divider-or::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e8ecf1;
+        }
+
+        .divider-or span {
+            padding: 0 1rem;
+        }
+
+        /* 底部注册引导 */
+        .register-link {
+            text-align: center;
+            margin-top: 1.25rem;
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .register-link a {
+            color: #ff6b35;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .register-link a:hover {
+            color: #e55a2b;
+        }
+
+        /* 返回首页 */
+        .back-home {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        .back-home a {
+            color: #999;
+            font-size: 0.85rem;
+            transition: color 0.3s;
+        }
+
+        .back-home a:hover {
+            color: #ff6b35;
+        }
+
+        /* 响应式 */
+        @media (min-width: 992px) {
+            .login-brand { display: flex; }
+        }
+
+        @media (max-width: 991px) {
+            .login-form-panel {
+                padding: 1rem;
+            }
+            .login-card {
+                padding: 2rem 1.5rem;
+                border-radius: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                box-shadow: none;
+                background: transparent;
+                padding: 1.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="login-page">
+
+    <!-- 左侧品牌面板（大屏可见） -->
+    <div class="login-brand">
+        <div class="login-brand-content">
+            <div class="login-brand-logo">
+                <i class="bi bi-shop"></i>
+            </div>
+            <h2>校园美食推荐</h2>
+            <p>发现校园周边的美味<br>探索属于你的味道地图</p>
+        </div>
+        <div class="floating-icons">
+            <span>🍜</span><span>🍕</span><span>🍣</span><span>🥘</span>
+        </div>
+    </div>
+
+    <!-- 右侧登录面板 -->
+    <div class="login-form-panel">
+        <div class="login-card">
+            <div class="card-header-text">
+                <!-- 小屏显示Logo -->
+                <div class="d-lg-none mb-3">
+                    <span style="font-size:2.5rem;">🍽️</span>
+                </div>
+                <h3>欢迎回来</h3>
+                <small>登录你的美食账户</small>
+            </div>
+
+            <!-- 错误提示 -->
+            <div id="loginAlert" class="alert alert-danger d-none" role="alert" style="border-radius:10px;font-size:0.85rem;">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                <span id="loginAlertText"></span>
+            </div>
+
+            <!-- 表单 -->
+            <form id="loginForm" autocomplete="off" novalidate>
+                <!-- 用户名 -->
+                <div class="input-floating">
+                    <input type="text" id="username" class="form-control" placeholder="用户名" autocomplete="username" required>
+                    <label for="username"><i class="bi bi-person"></i> 用户名</label>
+                </div>
+
+                <!-- 密码 -->
+                <div class="input-floating">
+                    <input type="password" id="password" class="form-control" placeholder="密码" autocomplete="current-password" required>
+                    <label for="password"><i class="bi bi-lock"></i> 密码</label>
+                    <button type="button" class="toggle-password" id="togglePwd" tabindex="-1"
+                            onmousedown="togglePasswordVisibility()">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+
+                <!-- 记住我 / 忘记密码 -->
+                <div class="login-options">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="rememberMe" style="cursor:pointer;">
+                        <label class="form-check-label" for="rememberMe" style="color:#777;cursor:pointer;">记住我</label>
+                    </div>
+                </div>
+
+                <!-- 登录按钮 -->
+                <button type="submit" class="btn btn-login" id="btnSubmit">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> 登 录
+                    <span class="btn-spinner"></span>
+                </button>
+            </form>
+
+            <!-- 分割线 -->
+            <div class="divider-or"><span>还没有账号？</span></div>
+
+            <!-- 去注册 -->
+            <a href="/register" class="btn btn-outline-secondary w-100" style="border-radius:12px;height:46px;">
+                <i class="bi bi-person-plus"></i> 创建新账号
+            </a>
+
+            <!-- 返回首页 -->
+            <div class="back-home">
+                <a href="/"><i class="bi bi-arrow-left"></i> 返回首页</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        (function() {
+            var alertEl = document.getElementById('loginAlert');
+            var alertText = document.getElementById('loginAlertText');
+            var form = document.getElementById('loginForm');
+            var btnSubmit = document.getElementById('btnSubmit');
+            var usernameInput = document.getElementById('username');
+            var passwordInput = document.getElementById('password');
+            var toggleBtn = document.getElementById('togglePwd');
+            var isLoading = false;
+
+            // 显示错误
+            function showError(msg) {
+                alertText.textContent = msg;
+                alertEl.classList.remove('d-none');
+                alertEl.style.animation = 'none';
+                alertEl.offsetHeight; // reflow
+                alertEl.style.animation = 'cardSlideUp 0.3s ease';
+            }
+
+            function hideError() {
+                alertEl.classList.add('d-none');
+            }
+
+            // 密码显隐切换
+            window.togglePasswordVisibility = function() {
+                var icon = toggleBtn.querySelector('i');
+                if (passwordInput.type === 'password') {
+                    passwordInput.type = 'text';
+                    icon.className = 'bi bi-eye-slash';
+                } else {
+                    passwordInput.type = 'password';
+                    icon.className = 'bi bi-eye';
+                }
+            };
+
+            // 表单提交
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (isLoading) return;
+
+                hideError();
+
+                var username = usernameInput.value.trim();
+                var password = passwordInput.value.trim();
+
+                // 前端校验
+                if (!username) {
+                    showError('请输入用户名');
+                    usernameInput.focus();
+                    usernameInput.classList.add('error');
+                    return;
+                }
+                usernameInput.classList.remove('error');
+
+                if (!password) {
+                    showError('请输入密码');
+                    passwordInput.focus();
+                    passwordInput.classList.add('error');
+                    return;
+                }
+                passwordInput.classList.remove('error');
+
+                // 加载状态
+                isLoading = true;
+                btnSubmit.classList.add('loading');
+
+                fetch('/api/user/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username, password: password })
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200) {
+                        localStorage.setItem('currentUser', JSON.stringify(res.data));
+                        location.href = '/';
+                    } else {
+                        showError(res.message);
+                        btnSubmit.classList.remove('loading');
+                        isLoading = false;
+                    }
+                })
+                .catch(function() {
+                    showError('网络请求失败，请稍后重试');
+                    btnSubmit.classList.remove('loading');
+                    isLoading = false;
+                });
+            });
+
+            // 输入时清除错误状态
+            usernameInput.addEventListener('input', function() {
+                this.classList.remove('error');
+                hideError();
+            });
+            passwordInput.addEventListener('input', function() {
+                this.classList.remove('error');
+                hideError();
+            });
+
+            // 记住我功能：页面加载时检查
+            var savedUser = localStorage.getItem('rememberedUser');
+            if (savedUser) {
+                usernameInput.value = savedUser;
+                document.getElementById('rememberMe').checked = true;
+            }
+
+            // 提交时保存"记住我"
+            var origSubmit = form.onsubmit;
+            form.addEventListener('submit', function() {
+                if (document.getElementById('rememberMe').checked) {
+                    localStorage.setItem('rememberedUser', usernameInput.value.trim());
+                } else {
+                    localStorage.removeItem('rememberedUser');
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

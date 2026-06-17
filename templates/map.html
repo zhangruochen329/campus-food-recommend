@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地图探索 - 校园周边美食推荐系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <style>
+        html, body { height: 100%; margin: 0; }
+        .map-container { height: calc(100vh - 56px - 3rem); }
+        .info-window { padding: 8px; max-width: 260px; }
+        .info-window h6 { margin-bottom: 4px; }
+        .search-panel {
+            position: absolute; top: 70px; left: 10px; z-index: 1000;
+            background: white; padding: 12px; border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2); width: 280px;
+        }
+    </style>
+</head>
+<body class="has-navbar">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-shop"></i> 校园美食推荐</a>
+            <ul class="navbar-nav me-auto d-flex flex-row">
+                <li class="nav-item me-3"><a class="nav-link" href="/">首页</a></li>
+                <li class="nav-item me-3"><a class="nav-link" href="/restaurants">餐厅列表</a></li>
+                <li class="nav-item me-3"><a class="nav-link active" href="/map">地图探索</a></li>
+                <li class="nav-item me-3"><a class="nav-link" href="/ranking">排行榜</a></li>
+            </ul>
+            <div class="d-flex" id="userNav"></div>
+        </div>
+    </nav>
+
+    <!-- 地图容器 -->
+    <div class="map-container position-relative">
+        <div id="amapContainer" style="width:100%;height:100%;"></div>
+
+        <!-- 搜索面板 -->
+        <div class="search-panel">
+            <h6 class="fw-bold mb-2"><i class="bi bi-search"></i> 搜索附近美食</h6>
+            <div class="input-group input-group-sm mb-2">
+                <input type="text" id="poiKeyword" class="form-control" placeholder="如：火锅、川菜..." value="">
+                <button class="btn btn-primary" onclick="searchNearbyPOI()">搜索</button>
+            </div>
+            <div class="d-flex gap-1 flex-wrap">
+                <button class="btn btn-outline-primary btn-sm" onclick="showAllMarkers()">显示全部</button>
+                <button class="btn btn-outline-success btn-sm" onclick="centerToCampus()">回校园</button>
+                <button class="btn btn-outline-info btn-sm" onclick="locateUser()">我的位置</button>
+            </div>
+            <div class="mt-2 small text-muted" id="mapStatus">加载中...</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        var amapKey = '{{ amap_key }}';
+        var campusLat = {{ campus_lat }};
+        var campusLng = {{ campus_lng }};
+        var campusName = '{{ campus_name }}';
+        var map = null;
+        var allMarkers = [];
+        var infoWindow = null;
+
+        // 检查 API Key
+        if (!amapKey || amapKey === 'your_amap_key_here') {
+            document.getElementById('amapContainer').innerHTML =
+                '<div class="d-flex justify-content-center align-items-center h-100">' +
+                '<div class="text-center"><h4 class="text-muted">请先配置高德地图 API Key</h4>' +
+                '<p>在 config.py 中设置 AMAP_API_KEY</p></div></div>';
+        } else {
+            // 加载高德地图
+            var script = document.createElement('script');
+            script.src = 'https://webapi.amap.com/maps?v=2.0&key=' + amapKey +
+                '&plugin=AMap.Driving,AMap.PlaceSearch,AMap.Geolocation';
+            script.onload = initMap;
+            document.head.appendChild(script);
+        }
+
+        function initMap() {
+            // 创建地图
+            map = new AMap.Map('amapContainer', {
+                zoom: 15,
+                center: [campusLng, campusLat],
+                resizeEnable: true,
+                mapStyle: 'amap://styles/light',
+            });
+
+            // 校园位置标记
+            var campusIcon = new AMap.Marker({
+                position: [campusLng, campusLat],
+                title: campusName,
+                icon: new AMap.Icon({
+                    size: new AMap.Size(32, 32),
+                    image: 'https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png',
+                    imageSize: new AMap.Size(32, 32),
+                }),
+                label: {
+                    content: campusName,
+                    direction: 'top',
+                    offset: new AMap.Pixel(0, -5),
+                }
+            });
+            campusIcon.setMap(map);
+            // 校园圆形范围
+            var circle = new AMap.Circle({
+                center: [campusLng, campusLat],
+                radius: {{ config.CAMPUS_RADIUS }},
+                strokeColor: '#3366FF',
+                strokeWeight: 1,
+                fillColor: '#3366FF',
+                fillOpacity: 0.08,
+            });
+            circle.setMap(map);
+
+            // 加载餐厅标记
+            loadRestaurantMarkers();
+
+            // URL参数跳转到特定餐厅
+            var params = new URLSearchParams(location.search);
+            if (params.get('lat') && params.get('lng')) {
+                map.setCenter([parseFloat(params.get('lng')), parseFloat(params.get('lat'))]);
+                map.setZoom(17);
+            }
+
+            document.getElementById('mapStatus').textContent = '地图已加载';
+        }
+
+        // 加载所有餐厅的地图标记
+        function loadRestaurantMarkers() {
+            fetch('/api/map/restaurants_nearby')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code !== 200) return;
+                    var restaurants = res.data;
+                    allMarkers = [];
+                    restaurants.forEach(function(r) {
+                        if (!r.latitude || !r.longitude) return;
+                        var marker = new AMap.Marker({
+                            position: [r.longitude, r.latitude],
+                            title: r.name,
+                            label: {
+                                content: '<div style="background:#fff;padding:2px 6px;border-radius:4px;' +
+                                    'font-size:12px;border:1px solid #ddd;">' + r.name + '</div>',
+                                direction: 'top',
+                            }
+                        });
+                        // 点击弹窗
+                        marker.on('click', function() {
+                            showRestaurantInfo(r, marker);
+                        });
+                        marker.setMap(map);
+                        marker._restaurantData = r;
+                        allMarkers.push(marker);
+                    });
+                    document.getElementById('mapStatus').textContent =
+                        '共加载 ' + allMarkers.length + ' 家餐厅';
+                });
+        }
+
+        // 显示餐厅信息弹窗
+        function showRestaurantInfo(restaurant, marker) {
+            var content = '<div class="info-window">' +
+                '<h6 class="fw-bold">' + escapeHtml(restaurant.name) + '</h6>' +
+                '<small class="text-muted">' + escapeHtml(restaurant.type) + ' | 人均¥' + restaurant.price + '</small><br>' +
+                '<small>评分：<span class="text-warning">★' + restaurant.score + '</span></small><br>' +
+                '<small>' + escapeHtml(restaurant.address || '') + '</small><br>' +
+                '<a href="/restaurant/' + restaurant.id + '" class="btn btn-primary btn-sm mt-1" target="_blank">查看详情</a> ' +
+                '<button class="btn btn-outline-success btn-sm mt-1" onclick="navigateTo(' +
+                restaurant.latitude + ',' + restaurant.longitude + ')">导航</button>' +
+                '</div>';
+
+            if (infoWindow) infoWindow.close();
+            infoWindow = new AMap.InfoWindow({
+                content: content,
+                offset: new AMap.Pixel(0, -30),
+            });
+            infoWindow.open(map, marker.getPosition());
+        }
+
+        // 导航功能（使用高德路径规划）
+        function navigateTo(destLat, destLng) {
+            if (!navigator.geolocation) {
+                alert('浏览器不支持地理定位');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                var url = 'https://uri.amap.com/navigation?to=' + destLng + ',' + destLat +
+                    ',目的地&from=' + pos.coords.longitude + ',' + pos.coords.latitude + ',我的位置' +
+                    '&mode=car&callnative=1';
+                window.open(url, '_blank');
+            }, function() {
+                // 定位失败，从校园出发
+                var url = 'https://uri.amap.com/navigation?to=' + destLng + ',' + destLat +
+                    ',目的地&from=' + campusLng + ',' + campusLat + ',校园&mode=car&callnative=1';
+                window.open(url, '_blank');
+            });
+        }
+
+        // 搜索附近 POI
+        function searchNearbyPOI() {
+            var keyword = document.getElementById('poiKeyword').value.trim() || '美食';
+            document.getElementById('mapStatus').textContent = '搜索中...';
+
+            fetch('/api/map/poi_search?lat=' + campusLat + '&lng=' + campusLng +
+                '&keyword=' + encodeURIComponent(keyword) + '&radius={{ config.CAMPUS_RADIUS }}')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code !== 200 || !res.data.pois) {
+                        document.getElementById('mapStatus').textContent = '未找到结果';
+                        return;
+                    }
+                    // 清除旧标记
+                    allMarkers.forEach(function(m) { m.setMap(null); });
+                    allMarkers = [];
+
+                    res.data.pois.forEach(function(poi) {
+                        var location = poi.location.split(',');
+                        var marker = new AMap.Marker({
+                            position: [parseFloat(location[0]), parseFloat(location[1])],
+                            title: poi.name,
+                            label: {
+                                content: '<div style="background:#ff6b35;color:#fff;padding:2px 6px;' +
+                                    'border-radius:4px;font-size:11px;">' + poi.name + '</div>',
+                                direction: 'top',
+                            }
+                        });
+                        marker.on('click', function() {
+                            showPOIInfo(poi, marker);
+                        });
+                        marker.setMap(map);
+                        allMarkers.push(marker);
+                    });
+                    // 适配视野
+                    map.setFitView(allMarkers);
+                    document.getElementById('mapStatus').textContent =
+                        '找到 ' + res.data.pois.length + ' 个结果';
+                });
+        }
+
+        // 显示 POI 信息弹窗
+        function showPOIInfo(poi, marker) {
+            var content = '<div class="info-window">' +
+                '<h6 class="fw-bold">' + escapeHtml(poi.name) + '</h6>' +
+                '<small>' + escapeHtml(poi.type || '') + '</small><br>' +
+                '<small>地址：' + escapeHtml(poi.address || '') + '</small><br>' +
+                '<small>评分：' + (poi.biz_ext ? poi.biz_ext.rating || '-' : '-') + '</small><br>' +
+                '<small>电话：' + (poi.tel || '暂无') + '</small>' +
+                '</div>';
+            if (infoWindow) infoWindow.close();
+            infoWindow = new AMap.InfoWindow({
+                content: content,
+                offset: new AMap.Pixel(0, -30),
+            });
+            infoWindow.open(map, marker.getPosition());
+        }
+
+        // 显示全部餐厅标记
+        function showAllMarkers() {
+            if (allMarkers.length > 0) {
+                map.setFitView(allMarkers);
+            } else {
+                loadRestaurantMarkers();
+            }
+        }
+
+        // 回到校园
+        function centerToCampus() {
+            map.setCenter([campusLng, campusLat]);
+            map.setZoom(15);
+        }
+
+        // 定位用户
+        function locateUser() {
+            if (!navigator.geolocation) {
+                alert('浏览器不支持地理定位');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                var userPos = [pos.coords.longitude, pos.coords.latitude];
+                map.setCenter(userPos);
+                map.setZoom(16);
+                var userMarker = new AMap.Marker({
+                    position: userPos,
+                    icon: new AMap.Icon({
+                        size: new AMap.Size(24, 24),
+                        image: 'https://webapi.amap.com/theme/v1.3/markers/n/mark_bs.png',
+                        imageSize: new AMap.Size(24, 24),
+                    }),
+                    title: '我的位置',
+                });
+                userMarker.setMap(map);
+                document.getElementById('mapStatus').textContent = '已定位到您的位置';
+            }, function() {
+                alert('定位失败，请检查浏览器定位权限');
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initUserStatus();
+        });
+
+        // 回车搜索
+        document.getElementById('poiKeyword').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') searchNearbyPOI();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 校园周边美食推荐系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body class="has-navbar">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-shop"></i> 校园美食推荐</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">首页</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/restaurants">餐厅列表</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/map">地图探索</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/ranking">排行榜</a></li>
+                </ul>
+                <div class="d-flex" id="userNav"></div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <div class="row">
+            <!-- 左侧菜单 -->
+            <div class="col-md-3 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            <i class="bi bi-person-circle text-primary" style="font-size:4rem;"></i>
+                            <h5 class="mt-2 fw-bold" id="profileUsername"></h5>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <a class="list-group-item list-group-item-action active" href="#" data-section="info"
+                               onclick="switchSection('info', this)">
+                                <i class="bi bi-person"></i> 基本信息
+                            </a>
+                            <a class="list-group-item list-group-item-action" href="#" data-section="password"
+                               onclick="switchSection('password', this)">
+                                <i class="bi bi-lock"></i> 修改密码
+                            </a>
+                            <a class="list-group-item list-group-item-action" href="#" data-section="favorites"
+                               onclick="switchSection('favorites', this)">
+                                <i class="bi bi-heart"></i> 我的收藏
+                            </a>
+                            <a class="list-group-item list-group-item-action" href="#" data-section="history"
+                               onclick="switchSection('history', this)">
+                                <i class="bi bi-clock-history"></i> 浏览历史
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧内容 -->
+            <div class="col-md-9">
+                <!-- 基本信息 -->
+                <div class="card shadow-sm section-panel" id="section-info">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">基本信息</h5>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">用户名</label>
+                                <input type="text" id="infoUsername" class="form-control" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">手机号</label>
+                                <input type="text" id="infoPhone" class="form-control" value="">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 修改密码 -->
+                <div class="card shadow-sm section-panel" id="section-password" style="display:none;">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">修改密码</h5>
+                        <div id="passwordAlert" class="alert alert-danger d-none"></div>
+                        <div class="mb-3">
+                            <label class="form-label">旧密码</label>
+                            <input type="password" id="oldPassword" class="form-control" autocomplete="current-password">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">新密码</label>
+                            <input type="password" id="newPassword" class="form-control" autocomplete="new-password">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">确认新密码</label>
+                            <input type="password" id="confirmNewPassword" class="form-control" autocomplete="new-password">
+                        </div>
+                        <button class="btn btn-primary" onclick="changePassword()">修改密码</button>
+                    </div>
+                </div>
+
+                <!-- 我的收藏 -->
+                <div class="card shadow-sm section-panel" id="section-favorites" style="display:none;">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">我的收藏</h5>
+                        <div class="row" id="favoritesList">
+                            <p class="text-muted">加载中...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 浏览历史 -->
+                <div class="card shadow-sm section-panel" id="section-history" style="display:none;">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">浏览历史</h5>
+                        <div class="list-group" id="historyList">
+                            <p class="text-muted">加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white text-center py-3 mt-4">
+        <p class="mb-0">校园周边美食推荐系统 &copy; 2024</p>
+    </footer>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        var currentSection = 'info';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initUserStatus();
+            var user = getCurrentUser();
+            if (!user) {
+                alert('请先登录');
+                location.href = '/login';
+                return;
+            }
+            loadUserInfo();
+            switchSection('info', document.querySelector('[data-section="info"]'));
+        });
+
+        function loadUserInfo() {
+            fetch('/api/user/info')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code === 200) {
+                        var u = res.data;
+                        document.getElementById('profileUsername').textContent = u.username;
+                        document.getElementById('infoUsername').value = u.username;
+                        document.getElementById('infoPhone').value = u.phone || '';
+                    }
+                });
+        }
+
+        function switchSection(section, el) {
+            currentSection = section;
+            // 更新菜单激活状态
+            document.querySelectorAll('.list-group-item').forEach(function(a) {
+                a.classList.remove('active');
+            });
+            el.classList.add('active');
+            // 显示对应面板
+            document.querySelectorAll('.section-panel').forEach(function(p) {
+                p.style.display = 'none';
+            });
+            var target = document.getElementById('section-' + section);
+            if (target) target.style.display = 'block';
+
+            // 加载数据
+            if (section === 'favorites') loadFavorites();
+            if (section === 'history') loadHistory();
+        }
+
+        function changePassword() {
+            var oldPw = document.getElementById('oldPassword').value.trim();
+            var newPw = document.getElementById('newPassword').value.trim();
+            var confirmPw = document.getElementById('confirmNewPassword').value.trim();
+            var alertEl = document.getElementById('passwordAlert');
+
+            if (!oldPw || !newPw) {
+                showAlert(alertEl, '请输入旧密码和新密码'); return;
+            }
+            if (newPw.length < 6) {
+                showAlert(alertEl, '新密码长度至少为6位'); return;
+            }
+            if (newPw !== confirmPw) {
+                showAlert(alertEl, '两次输入的新密码不一致'); return;
+            }
+
+            fetch('/api/user/change_password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ old_password: oldPw, new_password: newPw })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.code === 200) {
+                    alert('密码修改成功');
+                    document.getElementById('oldPassword').value = '';
+                    document.getElementById('newPassword').value = '';
+                    document.getElementById('confirmNewPassword').value = '';
+                    alertEl.classList.add('d-none');
+                } else {
+                    showAlert(alertEl, res.message);
+                }
+            });
+        }
+
+        function loadFavorites() {
+            fetch('/api/favorites')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code !== 200) return;
+                    var html = '';
+                    if (res.data.length === 0) {
+                        html = '<div class="col-12"><p class="text-muted">还没有收藏任何餐厅</p></div>';
+                    } else {
+                        res.data.forEach(function(f) {
+                            var r = f.restaurant;
+                            html += '<div class="col-md-6 mb-2"><div class="card restaurant-card shadow-sm" ' +
+                                'onclick="location.href=\'/restaurant/' + r.id + '\'" style="cursor:pointer;">' +
+                                '<div class="card-body d-flex justify-content-between align-items-center">' +
+                                '<div><h6 class="mb-1 fw-bold">' + escapeHtml(r.name) + '</h6>' +
+                                '<small class="text-muted">' + r.type + ' | ¥' + r.price +
+                                ' | ★' + r.score + '</small></div>' +
+                                '<button class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation();' +
+                                'removeFavorite(' + r.id + ')">取消收藏</button>' +
+                                '</div></div></div>';
+                        });
+                    }
+                    document.getElementById('favoritesList').innerHTML = html;
+                });
+        }
+
+        function removeFavorite(restaurantId) {
+            if (!confirm('确定取消收藏？')) return;
+            fetch('/api/favorite/remove', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ restaurant_id: restaurantId })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.code === 200) loadFavorites();
+            });
+        }
+
+        function loadHistory() {
+            fetch('/api/history')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code !== 200) return;
+                    var html = '';
+                    if (res.data.length === 0) {
+                        html = '<p class="text-muted">还没有浏览记录</p>';
+                    } else {
+                        res.data.forEach(function(h) {
+                            var r = h.restaurant;
+                            html += '<a href="/restaurant/' + r.id +
+                                '" class="list-group-item list-group-item-action d-flex justify-content-between">' +
+                                '<div><strong>' + escapeHtml(r.name) + '</strong><br>' +
+                                '<small class="text-muted">' + r.type + ' | ¥' + r.price +
+                                ' | ★' + r.score + '</small></div>' +
+                                '<small class="text-muted">' + h.view_time + '</small></a>';
+                        });
+                    }
+                    document.getElementById('historyList').innerHTML = html;
+                });
+        }
+    </script>
+</body>
+</html>
